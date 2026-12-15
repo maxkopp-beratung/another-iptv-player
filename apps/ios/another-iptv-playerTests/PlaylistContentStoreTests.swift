@@ -512,4 +512,84 @@ struct PlaylistContentStoreTests {
         }
         #expect(names == ["Second", "Other"])
     }
+
+    /// Issue #115: a title the panel files under several categories must remember all of
+    /// them, or hiding one of them cannot keep it off the featured carousel.
+    @Test
+    func aMovieInSeveralCategoriesKeepsTheOthersInBothPanelForms() async throws {
+        let database = try await PlaylistCatalogFixture.database(with: playlist)
+        let pid = playlist.id
+        let categories: [XtreamCategory] = try PlaylistCatalogFixture.panelObjects([
+            ["category_id": "10", "category_name": "New"],
+            ["category_id": "20", "category_name": "Horror"],
+            ["category_id": "30", "category_name": "Kids"],
+        ])
+        let streams: [XtreamVODStream] = try PlaylistCatalogFixture.panelObjects([
+            // XUI style: one entry, every category in `category_ids`.
+            ["stream_id": 7, "name": "Listed", "category_id": "10", "category_ids": [10, 20]],
+            // The same movie sent once per category; the last entry is the row.
+            ["stream_id": 8, "name": "Repeated", "category_id": "20"],
+            ["stream_id": 8, "name": "Repeated", "category_id": "10"],
+            ["stream_id": 9, "name": "Single", "category_id": "30", "category_ids": [30]],
+        ])
+
+        try await database.write { db in
+            try PlaylistContentStore.replaceVODCatalog(
+                db: db, pid: pid, categories: categories, streams: streams, filterAdult: false
+            )
+        }
+
+        let catalog = try await database.read { db in
+            try PlaylistContentStore.fetchVODCatalog(playlistId: pid, db: db)
+        }
+        let rows = Dictionary(uniqueKeysWithValues: catalog.streams.map { ($0.stream.streamId, $0.stream) })
+        #expect(rows[7]?.categoryId == "10")
+        #expect(rows[7]?.otherCategoryIds == "20")
+        #expect(rows[8]?.categoryId == "10")
+        #expect(rows[8]?.otherCategoryIds == "20")
+        #expect(rows[9]?.otherCategoryIds == nil)
+        #expect(rows[7]?.isInHiddenCategory(["20"]) == true)
+        #expect(rows[8]?.isInHiddenCategory(["20"]) == true)
+        #expect(rows[9]?.isInHiddenCategory(["20"]) == false)
+    }
+
+    @Test
+    func aSeriesInSeveralCategoriesKeepsTheOthers() async throws {
+        let database = try await PlaylistCatalogFixture.database(with: playlist)
+        let pid = playlist.id
+        let categories: [XtreamCategory] = try PlaylistCatalogFixture.panelObjects([
+            ["category_id": "1", "category_name": "New"],
+            ["category_id": "2", "category_name": "Anime"],
+        ])
+        let series: [XtreamSeries] = try PlaylistCatalogFixture.panelObjects([
+            ["series_id": 5, "name": "Both", "category_id": "1", "category_ids": ["1", "2"]],
+            ["series_id": 6, "name": "One", "category_id": "1"],
+        ])
+
+        try await database.write { db in
+            try PlaylistContentStore.replaceSeriesCatalog(
+                db: db, pid: pid, categories: categories, series: series, filterAdult: false
+            )
+        }
+
+        let catalog = try await database.read { db in
+            try PlaylistContentStore.fetchSeriesCatalog(playlistId: pid, db: db)
+        }
+        let rows = Dictionary(uniqueKeysWithValues: catalog.items.map { ($0.series.seriesId, $0.series) })
+        #expect(rows[5]?.otherCategoryIds == "2")
+        #expect(rows[6]?.otherCategoryIds == nil)
+    }
+
+    @Test
+    func categoryIdsAreReadAsNumbersOrStrings() throws {
+        let streams: [XtreamVODStream] = try PlaylistCatalogFixture.panelObjects([
+            ["stream_id": 1, "category_ids": [3, 4]],
+            ["stream_id": 2, "category_ids": ["5", "6"]],
+            ["stream_id": 3, "category_ids": [7, "8", NSNull(), ["nested": true]]],
+            ["stream_id": 4, "category_ids": "9"],
+            ["stream_id": 5],
+        ])
+
+        #expect(streams.map(\.categoryIds) == [["3", "4"], ["5", "6"], ["7", "8"], nil, nil])
+    }
 }

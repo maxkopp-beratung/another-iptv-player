@@ -737,10 +737,14 @@ final class PlaylistContentStore: ObservableObject {
             let dbCat = DBCategory(id: cat.id, name: cat.categoryName ?? L("content.unnamed"), parentId: cat.parentId, type: "vod", sortIndex: index, playlistId: pid)
             try dbCat.insert(db, onConflict: .replace)
         }
+        let categoryIds = CatalogCategoryIds.collect(
+            streams, id: \.id, categoryId: \.categoryId, categoryIds: \.categoryIds
+        )
         for (index, stream) in streams.enumerated() {
             if filterAdult, AdultContentFilter.isAdultVODStream(stream, adultCategoryIds: adultCatIds) { continue }
             var dbVOD = DBVODStream(streamId: stream.id, name: stream.name ?? L("content.unnamed"), streamIcon: stream.streamIcon, categoryId: stream.categoryId, rating: stream.rating, containerExtension: stream.containerExtension, sortIndex: index, playlistId: pid)
             dbVOD.added = stream.added
+            dbVOD.otherCategoryIds = CatalogCategoryIds.others(categoryIds[stream.id], besides: stream.categoryId)
             try dbVOD.insert(db, onConflict: .replace)
         }
     }
@@ -756,6 +760,9 @@ final class PlaylistContentStore: ObservableObject {
             let dbCat = DBCategory(id: cat.id, name: cat.categoryName ?? L("content.unnamed"), parentId: cat.parentId, type: "series", sortIndex: index, playlistId: pid)
             try dbCat.insert(db, onConflict: .replace)
         }
+        let categoryIds = CatalogCategoryIds.collect(
+            series, id: \.id, categoryId: \.categoryId, categoryIds: \.categoryIds
+        )
         for (index, s) in series.enumerated() {
             if filterAdult, let cid = s.categoryId, adultCatIds.contains(cid) { continue }
             let dbSeries = DBSeries(
@@ -773,7 +780,8 @@ final class PlaylistContentStore: ObservableObject {
                 youtubeTrailer: s.youtubeTrailer,
                 categoryId: s.categoryId,
                 sortIndex: index,
-                playlistId: pid
+                playlistId: pid,
+                otherCategoryIds: CatalogCategoryIds.others(categoryIds[s.id], besides: s.categoryId)
             )
             try dbSeries.insert(db, onConflict: .replace)
         }
@@ -819,7 +827,7 @@ nonisolated enum CatalogRows {
         vodStream.plot, vodStream.genre, vodStream.releaseDate, vodStream.rating5Based, \
         vodStream.backdropPath, vodStream.youtubeTrailer, vodStream.duration, vodStream.tmdbId, \
         vodStream.kinopoiskURL, vodStream.metadataLoaded, vodStream.added, vodStream.sortIndex, \
-        vodStream.playlistId
+        vodStream.playlistId, vodStream.otherCategoryIds
         """
 
     static func vod(_ row: Row) throws -> VODWithCategory {
@@ -845,7 +853,8 @@ nonisolated enum CatalogRows {
             metadataLoaded: try columns.next(),
             added: try columns.next(),
             sortIndex: try columns.next(),
-            playlistId: try columns.next()
+            playlistId: try columns.next(),
+            otherCategoryIds: try columns.next()
         )
         return VODWithCategory(stream: stream, categoryName: try columns.next())
     }
@@ -854,7 +863,7 @@ nonisolated enum CatalogRows {
         series.seriesId, series.name, series.cover, series.plot, series."cast", series.director, \
         series.genre, series.releaseDate, series.rating, series.lastModified, series.rating5Based, \
         series.backdropPath, series.youtubeTrailer, series.episodeRunTime, series.categoryId, \
-        series.sortIndex, series.seasonsLoaded, series.playlistId
+        series.sortIndex, series.seasonsLoaded, series.playlistId, series.otherCategoryIds
         """
 
     static func series(_ row: Row) throws -> SeriesWithCategory {
@@ -877,7 +886,8 @@ nonisolated enum CatalogRows {
             categoryId: try columns.next(),
             sortIndex: try columns.next(),
             seasonsLoaded: try columns.next(),
-            playlistId: try columns.next()
+            playlistId: try columns.next(),
+            otherCategoryIds: try columns.next()
         )
         return SeriesWithCategory(series: series, categoryName: try columns.next())
     }

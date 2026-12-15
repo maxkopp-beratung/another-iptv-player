@@ -496,6 +496,17 @@ nonisolated struct AppDatabase {
             }
         }
 
+        // Panels list a title in several categories; the rows keep the ones besides
+        // `categoryId`, so that hiding any of them keeps the title off the featured
+        // carousel. Filled by the next catalog sync.
+        migrator.registerMigration("addOtherCategoryIds") { db in
+            for table in ["vodStream", "series"] {
+                try db.alter(table: table) { t in
+                    t.add(column: "otherCategoryIds", .text)
+                }
+            }
+        }
+
         return migrator
     }
 }

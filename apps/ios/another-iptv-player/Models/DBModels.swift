@@ -57,6 +57,8 @@ struct DBVODStream: Identifiable, Codable, FetchableRecord, PersistableRecord, E
 
     var sortIndex: Int = 0
     var playlistId: UUID
+    /// The other categories the panel lists the movie in, see `CatalogCategoryIds`.
+    var otherCategoryIds: String? = nil
     
     var id: String { "\(streamId)_\(playlistId)" }
     
@@ -82,6 +84,8 @@ struct DBSeries: Identifiable, Codable, FetchableRecord, PersistableRecord, Equa
     var sortIndex: Int = 0
     var seasonsLoaded: Bool = false
     var playlistId: UUID
+    /// The other categories the panel lists the series in, see `CatalogCategoryIds`.
+    var otherCategoryIds: String? = nil
     
     var id: String { "\(seriesId)_\(playlistId)" }
     

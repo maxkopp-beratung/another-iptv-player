@@ -443,7 +443,7 @@ struct VODView: View {
         let streams = contentStore.vodStreams
         let visibleIds = Set(categories.map(\.id))
         let items = await CatalogTextSearch.detached {
-            VODRecentlyAdded.newest(in: streams, visibleCategoryIds: visibleIds)
+            VODRecentlyAdded.newest(in: streams, visibleCategoryIds: visibleIds, hidden: hidden)
         }
         guard !Task.isCancelled else { return false }
         recentBackfill = RecentBackfill(key: key, items: items)
@@ -616,11 +616,12 @@ nonisolated enum VODRecentlyAdded {
 
     /// The newest movies of the categories on screen. `candidates` are the store's:
     /// newest first and only from listed categories, so dropping the hidden ones is all
-    /// that is left, and that is cheap enough for a body pass.
+    /// that is left, and that is cheap enough for a body pass. A movie the panel also
+    /// lists in a hidden category is dropped too (see `CatalogCategoryIds`).
     static func shelfItems(from candidates: [DBVODStream], hidden: Set<String>) -> [DBVODStream] {
         guard !hidden.isEmpty else { return Array(candidates.prefix(shelfLimit)) }
         var items: [DBVODStream] = []
-        for candidate in candidates where !hidden.contains(candidate.categoryId ?? "") {
+        for candidate in candidates where !candidate.isInHiddenCategory(hidden) {
             items.append(candidate)
             if items.count == shelfLimit { break }
         }
@@ -637,10 +638,13 @@ nonisolated enum VODRecentlyAdded {
     /// The shelf computed from the whole catalog, by the store's own rule: a numeric
     /// `added`, newest first, equal timestamps in catalog order. The store's candidates
     /// are a prefix of this list, so swapping one for the other only adds at the end.
-    static func newest(in streams: [VODWithCategory], visibleCategoryIds: Set<String>) -> [DBVODStream] {
+    static func newest(
+        in streams: [VODWithCategory], visibleCategoryIds: Set<String>, hidden: Set<String>
+    ) -> [DBVODStream] {
         PlaylistContentStore.newestIndices(count: streams.count, limit: shelfLimit) { index in
             let stream = streams[index].stream
-            guard visibleCategoryIds.contains(stream.categoryId ?? "") else { return nil }
+            guard visibleCategoryIds.contains(stream.categoryId ?? ""),
+                  !stream.isInHiddenCategory(hidden) else { return nil }
             return stream.added.flatMap { Int($0) }
         }.map { streams[$0].stream }
     }

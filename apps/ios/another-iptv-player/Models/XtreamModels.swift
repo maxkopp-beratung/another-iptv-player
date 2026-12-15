@@ -27,6 +27,36 @@ nonisolated extension KeyedDecodingContainer {
         }
         return nil
     }
+
+    /// A list of ids, sent as numbers or strings depending on the panel. Entries that
+    /// are neither are dropped; nil when the key is missing or not a list.
+    func decodeFlexibleStringArrayIfPresent(forKey key: K) -> [String]? {
+        if let ints = try? decodeIfPresent([Int].self, forKey: key) {
+            return ints.map(String.init)
+        } else if let strings = try? decodeIfPresent([String].self, forKey: key) {
+            return strings
+        } else if var list = try? nestedUnkeyedContainer(forKey: key) {
+            var result: [String] = []
+            while !list.isAtEnd {
+                if let value = try? list.decode(Int.self) {
+                    result.append(String(value))
+                } else if let value = try? list.decode(String.self) {
+                    result.append(value)
+                } else if (try? list.decodeNil()) != true {
+                    // Skip an entry of another type: an unkeyed container only moves on
+                    // after a successful decode.
+                    _ = try? list.decode(DiscardedValue.self)
+                }
+            }
+            return result
+        }
+        return nil
+    }
+}
+
+/// Decodes any JSON value and keeps nothing; lets a list scan step over an entry.
+private nonisolated struct DiscardedValue: Decodable {
+    init(from decoder: Decoder) throws {}
 }
 
 // MARK: - Auth
@@ -193,6 +223,9 @@ nonisolated struct XtreamVODStream: Codable, Identifiable {
     let name: String?
     let streamIcon: String?
     let categoryId: String?
+    /// Every category the panel lists the movie in (`category_ids`, sent by XUI-style
+    /// panels); `categoryId` is one of them.
+    let categoryIds: [String]?
     let rating: String?
     let containerExtension: String?
     let isAdult: Int?
@@ -205,6 +238,7 @@ nonisolated struct XtreamVODStream: Codable, Identifiable {
         case name
         case streamIcon = "stream_icon"
         case categoryId = "category_id"
+        case categoryIds = "category_ids"
         case rating
         case containerExtension = "container_extension"
         case isAdult = "is_adult"
@@ -217,6 +251,7 @@ nonisolated struct XtreamVODStream: Codable, Identifiable {
         name = container?.decodeFlexibleStringIfPresent(forKey: .name)
         streamIcon = container?.decodeFlexibleStringIfPresent(forKey: .streamIcon)
         categoryId = container?.decodeFlexibleStringIfPresent(forKey: .categoryId)
+        categoryIds = container?.decodeFlexibleStringArrayIfPresent(forKey: .categoryIds)
         rating = container?.decodeFlexibleStringIfPresent(forKey: .rating)
         containerExtension = container?.decodeFlexibleStringIfPresent(forKey: .containerExtension)
         isAdult = container?.decodeFlexibleIntIfPresent(forKey: .isAdult)
@@ -235,6 +270,8 @@ nonisolated struct XtreamSeries: Codable, Identifiable {
     let releaseDate: String?
     let rating: String?
     let categoryId: String?
+    /// Every category the panel lists the series in; see `XtreamVODStream.categoryIds`.
+    let categoryIds: [String]?
     let youtubeTrailer: String?
     let lastModified: String?
     /// The first wide artwork of the series. Panels send an array, some a bare string.
@@ -246,6 +283,7 @@ nonisolated struct XtreamSeries: Codable, Identifiable {
         case seriesId = "series_id"
         case name, cover, plot, cast, director, genre, rating
         case categoryId = "category_id"
+        case categoryIds = "category_ids"
         case releaseDate = "releaseDate"
         case youtubeTrailer = "youtube_trailer"
         case lastModified = "last_modified"
@@ -263,6 +301,7 @@ nonisolated struct XtreamSeries: Codable, Identifiable {
         genre = container?.decodeFlexibleStringIfPresent(forKey: .genre)
         rating = container?.decodeFlexibleStringIfPresent(forKey: .rating)
         categoryId = container?.decodeFlexibleStringIfPresent(forKey: .categoryId)
+        categoryIds = container?.decodeFlexibleStringArrayIfPresent(forKey: .categoryIds)
         releaseDate = container?.decodeFlexibleStringIfPresent(forKey: .releaseDate)
         youtubeTrailer = container?.decodeFlexibleStringIfPresent(forKey: .youtubeTrailer)
         lastModified = container?.decodeFlexibleStringIfPresent(forKey: .lastModified)

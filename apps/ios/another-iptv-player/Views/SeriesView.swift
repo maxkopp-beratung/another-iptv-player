@@ -13,15 +13,18 @@ nonisolated enum SeriesBrowse {
     static let recentLimit = 20
 
     /// The Recently Added shelf: the store's candidates (newest first) without the series
-    /// of categories the home does not show.
+    /// of categories the home does not show, nor those the panel also lists in a hidden
+    /// category (see `CatalogCategoryIds`).
     static func recentShelf(
         from candidates: [DBSeries],
         visibleCategoryIds: Set<String>,
+        hidden: Set<String>,
         limit: Int = recentLimit
     ) -> [DBSeries] {
         guard limit > 0 else { return [] }
         var shelf: [DBSeries] = []
-        for series in candidates where visibleCategoryIds.contains(series.categoryId ?? "") {
+        for series in candidates
+        where visibleCategoryIds.contains(series.categoryId ?? "") && !series.isInHiddenCategory(hidden) {
             shelf.append(series)
             if shelf.count == limit { break }
         }
@@ -45,11 +48,13 @@ nonisolated enum SeriesBrowse {
     static func recentShelfFromCatalog(
         _ items: [SeriesWithCategory],
         visibleCategoryIds: Set<String>,
+        hidden: Set<String>,
         limit: Int = recentLimit
     ) -> [DBSeries] {
         let newest = PlaylistContentStore.newestIndices(count: items.count, limit: limit) { index in
             let series = items[index].series
-            guard visibleCategoryIds.contains(series.categoryId ?? "") else { return nil }
+            guard visibleCategoryIds.contains(series.categoryId ?? ""),
+                  !series.isInHiddenCategory(hidden) else { return nil }
             return series.lastModified.flatMap { Int($0) }
         }
         return newest.map { items[$0].series }
@@ -306,7 +311,8 @@ struct SeriesView: View {
         let candidates = contentStore.recentSeriesCandidates
         let shelf = SeriesBrowse.recentShelf(
             from: candidates,
-            visibleCategoryIds: Set(result.categories.map(\.id))
+            visibleCategoryIds: Set(result.categories.map(\.id)),
+            hidden: hidden
         )
         if SeriesBrowse.recentShelfNeedsCatalogPass(shelfCount: shelf.count, candidateCount: candidates.count) {
             if let fromCatalog = catalogRecents, fromCatalog.isCurrent(for: key) {
@@ -573,7 +579,7 @@ struct SeriesView: View {
 
         if key.query.isEmpty {
             if searchShelves != nil { searchShelves = nil }
-            guard await loadCatalogRecentsIfNeeded(for: key, visibleCategories: categories) else { return }
+            guard await loadCatalogRecentsIfNeeded(for: key, visibleCategories: categories, hidden: hidden) else { return }
             appliedKey = key
             return
         }
@@ -596,10 +602,12 @@ struct SeriesView: View {
     /// the shelf (see `SeriesBrowse.recentShelfNeedsCatalogPass`), unless its result for
     /// this catalog and this set of hidden categories is already there. Returns false
     /// when the task was cancelled before the result could be stored.
-    private func loadCatalogRecentsIfNeeded(for key: ShelfKey, visibleCategories: [DBCategory]) async -> Bool {
+    private func loadCatalogRecentsIfNeeded(
+        for key: ShelfKey, visibleCategories: [DBCategory], hidden: Set<String>
+    ) async -> Bool {
         let candidates = contentStore.recentSeriesCandidates
         let visibleIds = Set(visibleCategories.map(\.id))
-        let shelf = SeriesBrowse.recentShelf(from: candidates, visibleCategoryIds: visibleIds)
+        let shelf = SeriesBrowse.recentShelf(from: candidates, visibleCategoryIds: visibleIds, hidden: hidden)
         guard SeriesBrowse.recentShelfNeedsCatalogPass(shelfCount: shelf.count, candidateCount: candidates.count) else {
             if catalogRecents != nil { catalogRecents = nil }
             return true
@@ -608,7 +616,7 @@ struct SeriesView: View {
 
         let items = contentStore.seriesItems
         let recents = await CatalogTextSearch.detached {
-            SeriesBrowse.recentShelfFromCatalog(items, visibleCategoryIds: visibleIds)
+            SeriesBrowse.recentShelfFromCatalog(items, visibleCategoryIds: visibleIds, hidden: hidden)
         }
         guard !Task.isCancelled else { return false }
         catalogRecents = CatalogRecents(

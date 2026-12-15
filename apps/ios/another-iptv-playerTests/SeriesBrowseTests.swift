@@ -31,18 +31,34 @@ struct SeriesBrowseTests {
             series(1, category: "a"), series(2, category: "hidden"), series(3, category: "b"),
             series(4, category: nil), series(5, category: "a"),
         ]
-        let shelf = SeriesBrowse.recentShelf(from: candidates, visibleCategoryIds: ["a", "b"])
+        let shelf = SeriesBrowse.recentShelf(from: candidates, visibleCategoryIds: ["a", "b"], hidden: [])
         #expect(shelf.map(\.seriesId) == [1, 3, 5])
+    }
+
+    /// Issue #115: a series the panel also files under a hidden category stays off the
+    /// shelf and with it off the carousel, from the candidates and from the catalog pass.
+    @Test
+    func recentShelfDropsSeriesAlsoFiledUnderAHiddenCategory() {
+        var anime = series(1, category: "new", lastModified: "300")
+        anime.otherCategoryIds = "anime"
+        let plain = series(2, category: "new", lastModified: "200")
+
+        let shelf = SeriesBrowse.recentShelf(from: [anime, plain], visibleCategoryIds: ["new"], hidden: ["anime"])
+        #expect(shelf.map(\.seriesId) == [2])
+
+        let items = [anime, plain].map { SeriesWithCategory(series: $0, categoryName: "") }
+        let fromCatalog = SeriesBrowse.recentShelfFromCatalog(items, visibleCategoryIds: ["new"], hidden: ["anime"])
+        #expect(fromCatalog.map(\.seriesId) == [2])
     }
 
     @Test
     func recentShelfStopsAtTheLimit() {
         let candidates = (1...50).map { series($0, category: "a") }
-        #expect(SeriesBrowse.recentShelf(from: candidates, visibleCategoryIds: ["a"]).map(\.seriesId) == Array(1...20))
-        #expect(SeriesBrowse.recentShelf(from: candidates, visibleCategoryIds: ["a"], limit: 3).map(\.seriesId) == [1, 2, 3])
-        #expect(SeriesBrowse.recentShelf(from: candidates, visibleCategoryIds: ["a"], limit: 0).isEmpty)
-        #expect(SeriesBrowse.recentShelf(from: [], visibleCategoryIds: ["a"]).isEmpty)
-        #expect(SeriesBrowse.recentShelf(from: candidates, visibleCategoryIds: []).isEmpty)
+        #expect(SeriesBrowse.recentShelf(from: candidates, visibleCategoryIds: ["a"], hidden: []).map(\.seriesId) == Array(1...20))
+        #expect(SeriesBrowse.recentShelf(from: candidates, visibleCategoryIds: ["a"], hidden: [], limit: 3).map(\.seriesId) == [1, 2, 3])
+        #expect(SeriesBrowse.recentShelf(from: candidates, visibleCategoryIds: ["a"], hidden: [], limit: 0).isEmpty)
+        #expect(SeriesBrowse.recentShelf(from: [], visibleCategoryIds: ["a"], hidden: []).isEmpty)
+        #expect(SeriesBrowse.recentShelf(from: candidates, visibleCategoryIds: [], hidden: []).isEmpty)
     }
 
     @Test
@@ -92,12 +108,12 @@ struct SeriesBrowseTests {
         items.append(item(401, category: "gone", lastModified: "99998"))
 
         let visible: Set<String> = ["a", "b"]
-        let result = SeriesBrowse.recentShelfFromCatalog(items, visibleCategoryIds: visible)
+        let result = SeriesBrowse.recentShelfFromCatalog(items, visibleCategoryIds: visible, hidden: [])
         #expect(result.count == 20)
         #expect(result.map(\.seriesId) == referenceRecents(items, visible: visible, limit: 20))
         #expect(result.allSatisfy { visible.contains($0.categoryId ?? "") })
 
-        let onlyA = SeriesBrowse.recentShelfFromCatalog(items, visibleCategoryIds: ["a"], limit: 7)
+        let onlyA = SeriesBrowse.recentShelfFromCatalog(items, visibleCategoryIds: ["a"], hidden: [], limit: 7)
         #expect(onlyA.map(\.seriesId) == referenceRecents(items, visible: ["a"], limit: 7))
     }
 
@@ -113,17 +129,17 @@ struct SeriesBrowseTests {
         }
         let candidates = newest.map { items[$0].series }
 
-        let fromCandidates = SeriesBrowse.recentShelf(from: candidates, visibleCategoryIds: ["a"])
-        let fromCatalog = SeriesBrowse.recentShelfFromCatalog(items, visibleCategoryIds: ["a"])
+        let fromCandidates = SeriesBrowse.recentShelf(from: candidates, visibleCategoryIds: ["a"], hidden: [])
+        let fromCatalog = SeriesBrowse.recentShelfFromCatalog(items, visibleCategoryIds: ["a"], hidden: [])
         #expect(fromCandidates.map(\.seriesId) == fromCatalog.map(\.seriesId))
         #expect(fromCandidates.count == 20)
     }
 
     @Test
     func catalogPassOfAnEmptyOrUndatedCatalogIsEmpty() {
-        #expect(SeriesBrowse.recentShelfFromCatalog([], visibleCategoryIds: ["a"]).isEmpty)
+        #expect(SeriesBrowse.recentShelfFromCatalog([], visibleCategoryIds: ["a"], hidden: []).isEmpty)
         let undated = (0..<10).map { item($0, category: "a") }
-        #expect(SeriesBrowse.recentShelfFromCatalog(undated, visibleCategoryIds: ["a"]).isEmpty)
+        #expect(SeriesBrowse.recentShelfFromCatalog(undated, visibleCategoryIds: ["a"], hidden: []).isEmpty)
     }
 
     // MARK: - Shelves for a search

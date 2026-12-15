@@ -255,7 +255,7 @@ struct VODBrowseLogicTests {
         #expect(shelf.isEmpty)
         #expect(VODRecentlyAdded.isCutShort(shelfCount: shelf.count, candidateCount: candidates.count))
 
-        let newest = VODRecentlyAdded.newest(in: streams, visibleCategoryIds: ["quiet"])
+        let newest = VODRecentlyAdded.newest(in: streams, visibleCategoryIds: ["quiet"], hidden: [])
         #expect(newest.map(\.streamId) == Array(300..<320))
     }
 
@@ -272,7 +272,7 @@ struct VODBrowseLogicTests {
         }.map { streams[$0].stream }
 
         let shelf = VODRecentlyAdded.shelfItems(from: candidates, hidden: [])
-        let newest = VODRecentlyAdded.newest(in: streams, visibleCategoryIds: listed)
+        let newest = VODRecentlyAdded.newest(in: streams, visibleCategoryIds: listed, hidden: [])
 
         #expect(shelf.map(\.streamId) == Array(0..<20))
         #expect(newest.map(\.streamId) == shelf.map(\.streamId))
@@ -287,9 +287,30 @@ struct VODBrowseLogicTests {
             movie(4, category: "a", added: "200"),
         ]
 
-        let newest = VODRecentlyAdded.newest(in: streams, visibleCategoryIds: ["a"])
+        let newest = VODRecentlyAdded.newest(in: streams, visibleCategoryIds: ["a"], hidden: [])
 
         #expect(newest.map(\.streamId) == [2, 4, 1, 3])
+    }
+
+    /// Issue #115: the carousel is the head of this shelf. A movie the panel files under
+    /// "New" and under a hidden category must not be featured.
+    @Test
+    func aMovieAlsoFiledUnderAHiddenCategoryIsNotFeatured() {
+        var horror = PlaylistCatalogFixture.vod(1, category: "new", added: "300", in: playlist)
+        horror.otherCategoryIds = "horror"
+        let plain = PlaylistCatalogFixture.vod(2, category: "new", added: "200", in: playlist)
+        var kids = PlaylistCatalogFixture.vod(3, category: "new", added: "100", in: playlist)
+        kids.otherCategoryIds = "kids,cartoons"
+
+        let shelf = VODRecentlyAdded.shelfItems(from: [horror, plain, kids], hidden: ["horror", "cartoons"])
+        #expect(shelf.map(\.streamId) == [2])
+
+        let streams = [horror, plain, kids].map { VODWithCategory(stream: $0, categoryName: "") }
+        let newest = VODRecentlyAdded.newest(in: streams, visibleCategoryIds: ["new"], hidden: ["horror", "cartoons"])
+        #expect(newest.map(\.streamId) == [2])
+
+        // Nothing hidden: every movie stays.
+        #expect(VODRecentlyAdded.shelfItems(from: [horror, plain, kids], hidden: []).map(\.streamId) == [1, 2, 3])
     }
 
     // MARK: - History play queue

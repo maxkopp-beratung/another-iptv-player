@@ -104,6 +104,17 @@
 "category_picker.unhide" = "Göster";
 "category_picker.hidden_section" = "Gizli Kategoriler";
 
+// MARK: - Category editor
+"category_editor.button" = "Kategorileri düzenle";
+"category_editor.title" = "Kategorileri Düzenle";
+"category_editor.show_all" = "Tümünü Göster";
+"category_editor.hide_all" = "Tümünü Gizle";
+"category_editor.reset_order" = "Sıralamayı Sıfırla";
+"category_editor.visible_count" = "%1$d / %2$d gösteriliyor";
+"category_editor.footer" = "İşaretli kategoriler gösterilir. Sırayı değiştirmek için sürükleyin.";
+"category_editor.search_reorder_hint" = "Sırayı değiştirmek için aramayı temizleyin.";
+"category_editor.more" = "Diğer";
+
 // MARK: - M3U channels
 "m3u.search_placeholder" = "Kanal veya grup ara...";
 "m3u.loading" = "Kanallar Yükleniyor...";

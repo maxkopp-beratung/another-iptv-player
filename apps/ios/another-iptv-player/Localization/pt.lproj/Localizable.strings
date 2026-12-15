@@ -104,6 +104,17 @@
 "category_picker.unhide" = "Mostrar";
 "category_picker.hidden_section" = "Categorias ocultas";
 
+// MARK: - Category editor
+"category_editor.button" = "Editar categorias";
+"category_editor.title" = "Editar categorias";
+"category_editor.show_all" = "Mostrar todas";
+"category_editor.hide_all" = "Ocultar todas";
+"category_editor.reset_order" = "Redefinir ordem";
+"category_editor.visible_count" = "%1$d de %2$d visíveis";
+"category_editor.footer" = "As categorias marcadas são exibidas. Arraste para mudar a ordem.";
+"category_editor.search_reorder_hint" = "Limpe a pesquisa para mudar a ordem.";
+"category_editor.more" = "Mais";
+
 // MARK: - M3U channels
 "m3u.search_placeholder" = "Buscar canal ou grupo...";
 "m3u.loading" = "Carregando canais...";

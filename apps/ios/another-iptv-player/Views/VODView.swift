@@ -54,6 +54,7 @@ struct VODView: View {
     @State private var appliedKey: VODCatalogKey?
 
     @State private var showingCategoryPicker = false
+    @State private var showingCategoryEditor = false
     @State private var pendingScrollTarget: String? = nil
     /// Width of the shelf list. Seeded with the screen width so the first pass already
     /// has a usable value; the measured one replaces it where the two differ (iPad
@@ -213,6 +214,14 @@ struct VODView: View {
                 }
                 .disabled(contentStore.vodCategories.isEmpty)
             }
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button {
+                    showingCategoryEditor = true
+                } label: {
+                    Label(L("category_editor.button"), systemImage: "slider.horizontal.3")
+                }
+                .disabled(contentStore.vodCategories.isEmpty)
+            }
         }
         .sheet(isPresented: $showingCategoryPicker) {
             CategoryPickerSheet(
@@ -224,6 +233,15 @@ struct VODView: View {
                 showingCategoryPicker = false
                 pendingScrollTarget = id
             }
+        }
+        .sheet(isPresented: $showingCategoryEditor) {
+            CategoryEditorSheet(
+                playlistId: playlist.id,
+                type: "vod",
+                entries: pickerEntries,
+                providerOrder: CategoryLayout.providerOrdered(contentStore.vodCategories).map(\.id),
+                hiddenIds: hiddenStore.hiddenIds(playlistId: playlist.id, type: "vod")
+            )
         }
         // The drawer keeps the field under the title on iPad as well; left to itself the
         // system turns it into a second magnifier next to the Search tab's.

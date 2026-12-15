@@ -55,15 +55,23 @@ final class PlaylistContentStore: ObservableObject {
     private var loadToken: UUID?
     private let database: AppDatabase
     private let makeClient: @MainActor (Playlist) -> XtreamAPIClient
+    /// Holds the order the user gave the categories in the category editor.
+    private let categoryPreferences: HiddenCategoryStore
+    private var orderSubscription: AnyCancellable?
 
     /// The app only ever uses `shared`. The parameters exist for tests, which run a
     /// private instance against an in-memory database and a canned panel client.
     init(
         database: AppDatabase = .shared,
-        makeClient: @escaping @MainActor (Playlist) -> XtreamAPIClient = { XtreamAPIClient(playlist: $0) }
+        makeClient: @escaping @MainActor (Playlist) -> XtreamAPIClient = { XtreamAPIClient(playlist: $0) },
+        categoryPreferences: HiddenCategoryStore = .shared
     ) {
         self.database = database
         self.makeClient = makeClient
+        self.categoryPreferences = categoryPreferences
+        orderSubscription = categoryPreferences.orderDidChange.sink { [weak self] change in
+            self?.applyCategoryOrder(playlistId: change.playlistId, type: change.type)
+        }
     }
 
     /// Empties the catalog without signalling it: a clear is always part of a larger
@@ -84,6 +92,35 @@ final class PlaylistContentStore: ObservableObject {
         streamsLoaded = false
     }
 
+    // MARK: - Category order
+
+    /// `categories` in the order the user chose in the category editor, or as they
+    /// came from the database (the panel's order) when they never chose one.
+    private func ordered(_ categories: [DBCategory], type: String) -> [DBCategory] {
+        guard let playlistId = activePlaylistId else { return categories }
+        let order = categoryPreferences.order(playlistId: playlistId, type: type)
+        return CategoryLayout.arranged(categories, order: order, id: \.id)
+    }
+
+    /// Puts the lists of the open playlist in the order just saved. Only the order
+    /// changes, so the type's revision is the whole signal.
+    private func applyCategoryOrder(playlistId: UUID, type: String) {
+        guard activePlaylistId == playlistId else { return }
+        switch type {
+        case "live":
+            liveCategories = ordered(CategoryLayout.providerOrdered(liveCategories), type: type)
+            liveRevision &+= 1
+        case "vod":
+            vodCategories = ordered(CategoryLayout.providerOrdered(vodCategories), type: type)
+            vodRevision &+= 1
+        case "series":
+            seriesCategories = ordered(CategoryLayout.providerOrdered(seriesCategories), type: type)
+            seriesRevision &+= 1
+        default:
+            break
+        }
+    }
+
     // MARK: - Assignment
 
     // The three `assign` functions are the only places that put streams into the
@@ -91,20 +128,20 @@ final class PlaylistContentStore: ObservableObject {
     // everything belonging to the same change is in place.
 
     private func assign(_ catalog: LiveCatalog) {
-        liveCategories = catalog.categories
+        liveCategories = ordered(catalog.categories, type: "live")
         liveStreams = catalog.streams
         liveStreamsByCategoryId = catalog.byCategory
     }
 
     private func assign(_ catalog: VODCatalog) {
-        vodCategories = catalog.categories
+        vodCategories = ordered(catalog.categories, type: "vod")
         vodStreams = catalog.streams
         vodStreamsByCategoryId = catalog.byCategory
         recentVODCandidates = catalog.recent
     }
 
     private func assign(_ catalog: SeriesCatalog) {
-        seriesCategories = catalog.categories
+        seriesCategories = ordered(catalog.categories, type: "series")
         seriesItems = catalog.items
         seriesItemsByCategoryId = catalog.byCategory
         recentSeriesCandidates = catalog.recent
@@ -216,9 +253,9 @@ final class PlaylistContentStore: ObservableObject {
                 guard loadToken == token else { return }
             }
 
-            liveCategories = cats.live
-            vodCategories = cats.vod
-            seriesCategories = cats.series
+            liveCategories = ordered(cats.live, type: "live")
+            vodCategories = ordered(cats.vod, type: "vod")
+            seriesCategories = ordered(cats.series, type: "series")
             streamsLoaded = false
             loadingMessage = nil
             isLoading = false   // ← UI kategorilerle hemen gösterilir

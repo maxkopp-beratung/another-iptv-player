@@ -104,6 +104,17 @@
 "category_picker.unhide" = "दिखाएँ";
 "category_picker.hidden_section" = "छिपी श्रेणियाँ";
 
+// MARK: - Category editor
+"category_editor.button" = "श्रेणियाँ संपादित करें";
+"category_editor.title" = "श्रेणियाँ संपादित करें";
+"category_editor.show_all" = "सभी दिखाएँ";
+"category_editor.hide_all" = "सभी छिपाएँ";
+"category_editor.reset_order" = "क्रम रीसेट करें";
+"category_editor.visible_count" = "%2$d में से %1$d दिखाई गईं";
+"category_editor.footer" = "चुनी गई श्रेणियाँ दिखाई जाती हैं। क्रम बदलने के लिए खींचें।";
+"category_editor.search_reorder_hint" = "क्रम बदलने के लिए खोज साफ़ करें।";
+"category_editor.more" = "और";
+
 // MARK: - M3U channels
 "m3u.search_placeholder" = "चैनल या समूह खोजें...";
 "m3u.loading" = "चैनल लोड हो रहे हैं...";

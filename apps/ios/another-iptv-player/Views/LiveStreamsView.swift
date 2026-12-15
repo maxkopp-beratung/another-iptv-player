@@ -146,6 +146,7 @@ struct LiveStreamsView: View {
     @State private var failedLoadMessage: String?
 
     @State private var showingCategoryPicker = false
+    @State private var showingCategoryEditor = false
     @State private var pendingScrollTarget: String? = nil
 
     /// Flattened queue + per-category sections for the shelves on screen. Built on the
@@ -309,6 +310,14 @@ struct LiveStreamsView: View {
                 }
                 .disabled(contentStore.liveCategories.isEmpty)
             }
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button {
+                    showingCategoryEditor = true
+                } label: {
+                    Label(L("category_editor.button"), systemImage: "slider.horizontal.3")
+                }
+                .disabled(contentStore.liveCategories.isEmpty)
+            }
         }
         .sheet(isPresented: $showingCategoryPicker) {
             CategoryPickerSheet(
@@ -320,6 +329,15 @@ struct LiveStreamsView: View {
                 showingCategoryPicker = false
                 pendingScrollTarget = id
             }
+        }
+        .sheet(isPresented: $showingCategoryEditor) {
+            CategoryEditorSheet(
+                playlistId: playlist.id,
+                type: "live",
+                entries: pickerEntries,
+                providerOrder: CategoryLayout.providerOrdered(contentStore.liveCategories).map(\.id),
+                hiddenIds: hiddenStore.hiddenIds(playlistId: playlist.id, type: "live")
+            )
         }
     }
 

@@ -104,6 +104,17 @@
 "category_picker.unhide" = "إظهار";
 "category_picker.hidden_section" = "الفئات المخفية";
 
+// MARK: - Category editor
+"category_editor.button" = "تعديل الفئات";
+"category_editor.title" = "تعديل الفئات";
+"category_editor.show_all" = "إظهار الكل";
+"category_editor.hide_all" = "إخفاء الكل";
+"category_editor.reset_order" = "إعادة تعيين الترتيب";
+"category_editor.visible_count" = "‏%1$d من %2$d ظاهرة";
+"category_editor.footer" = "تُعرض الفئات المحددة. اسحب لتغيير الترتيب.";
+"category_editor.search_reorder_hint" = "امسح البحث لتغيير الترتيب.";
+"category_editor.more" = "المزيد";
+
 // MARK: - M3U channels
 "m3u.search_placeholder" = "ابحث عن قناة أو مجموعة...";
 "m3u.loading" = "تحميل القنوات...";

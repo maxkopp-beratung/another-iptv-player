@@ -104,6 +104,17 @@
 "category_picker.unhide" = "Показать";
 "category_picker.hidden_section" = "Скрытые категории";
 
+// MARK: - Category editor
+"category_editor.button" = "Изменить категории";
+"category_editor.title" = "Изменить категории";
+"category_editor.show_all" = "Показать все";
+"category_editor.hide_all" = "Скрыть все";
+"category_editor.reset_order" = "Сбросить порядок";
+"category_editor.visible_count" = "Показано %1$d из %2$d";
+"category_editor.footer" = "Отмеченные категории отображаются. Перетащите, чтобы изменить порядок.";
+"category_editor.search_reorder_hint" = "Очистите поиск, чтобы изменить порядок.";
+"category_editor.more" = "Ещё";
+
 // MARK: - M3U channels
 "m3u.search_placeholder" = "Поиск канала или группы...";
 "m3u.loading" = "Загрузка каналов...";

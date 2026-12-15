@@ -269,6 +269,7 @@ struct SeriesView: View {
     @State private var appliedKey: ShelfKey?
 
     @State private var showingCategoryPicker = false
+    @State private var showingCategoryEditor = false
     @State private var pendingScrollTarget: String? = nil
 
     private var shelfKey: ShelfKey {
@@ -441,6 +442,14 @@ struct SeriesView: View {
                 }
                 .disabled(contentStore.seriesCategories.isEmpty)
             }
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button {
+                    showingCategoryEditor = true
+                } label: {
+                    Label(L("category_editor.button"), systemImage: "slider.horizontal.3")
+                }
+                .disabled(contentStore.seriesCategories.isEmpty)
+            }
         }
         .sheet(isPresented: $showingCategoryPicker) {
             CategoryPickerSheet(
@@ -452,6 +461,15 @@ struct SeriesView: View {
                 showingCategoryPicker = false
                 pendingScrollTarget = id
             }
+        }
+        .sheet(isPresented: $showingCategoryEditor) {
+            CategoryEditorSheet(
+                playlistId: playlist.id,
+                type: "series",
+                entries: pickerEntries,
+                providerOrder: CategoryLayout.providerOrdered(contentStore.seriesCategories).map(\.id),
+                hiddenIds: hiddenStore.hiddenIds(playlistId: playlist.id, type: "series")
+            )
         }
         .searchable(
             text: $searchText,

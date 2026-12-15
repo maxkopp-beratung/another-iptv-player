@@ -669,12 +669,14 @@ struct MockFixtureTests {
             browseKeys.append("browse.recentReserved.vod.\(id.uuidString)")
             browseKeys.append("browse.recentReserved.series.\(id.uuidString)")
             browseKeys += ["live", "vod", "series", "m3u"].map { "hidden_categories.\(id.uuidString).\($0)" }
+            browseKeys += ["live", "vod", "series", "m3u"].map { "category_order.\(id.uuidString).\($0)" }
         }
         let kept = [
             "lastPlaylistId",
             "dashboard_removed_home_tab_migration_v1",
             "player.pipEnabled",
             "hidden_categories.\(other.uuidString).live",
+            "category_order.\(other.uuidString).live",
             "epg.collapsedCategories.\(other.uuidString)",
             "epg.lineReserved.\(other.uuidString)",
         ]

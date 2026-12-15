@@ -118,7 +118,7 @@ enum MockFixture {
 
     /// Removes the browse state an earlier run left in the defaults: the restored
     /// tab, the three sort choices (a stored sort also decides which code path a
-    /// grid takes), the hidden and the collapsed categories of the fixture
+    /// grid takes), the hidden, reordered and collapsed categories of the fixture
     /// playlists, whether their channel cards reserved a guide line last time,
     /// and the in-app language, which would win over `-AppleLanguages`. What is
     /// left is what a fresh install sees, as in a fastlane run.
@@ -141,6 +141,7 @@ enum MockFixture {
             keys.append("browse.recentReserved.series.\(id.uuidString)")
             for type in ["live", "vod", "series", "m3u"] {
                 keys.append("hidden_categories.\(id.uuidString).\(type)")
+                keys.append("category_order.\(id.uuidString).\(type)")
             }
         }
         for key in keys {
